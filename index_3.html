@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hieu Hoang Astro — Field Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night:#0B1024;
+    --night-2:#131B33;
+    --dawn:#E8A87C;
+    --gold:#C9A876;
+    --paper:#EDEAE3;
+    --teal:#5B8C86;
+    --line: rgba(237,234,227,0.14);
+    --serif: 'Fraunces', serif;
+    --sans: 'Inter', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--night);
+    color:var(--paper);
+    font-family:var(--sans);
+    overflow-x:hidden;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+  }
+  a{color:inherit;}
+
+  /* ---------- Starfield background (shared) ---------- */
+  .stars{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:
+      radial-gradient(1px 1px at 10% 20%, var(--paper) 0%, transparent 60%),
+      radial-gradient(1px 1px at 80% 10%, var(--paper) 0%, transparent 60%),
+      radial-gradient(1.5px 1.5px at 60% 70%, var(--paper) 0%, transparent 60%),
+      radial-gradient(1px 1px at 30% 85%, var(--paper) 0%, transparent 60%),
+      radial-gradient(1px 1px at 90% 60%, var(--paper) 0%, transparent 60%),
+      radial-gradient(1.5px 1.5px at 45% 40%, var(--paper) 0%, transparent 60%),
+      radial-gradient(1px 1px at 15% 55%, var(--paper) 0%, transparent 60%),
+      radial-gradient(1px 1px at 70% 90%, var(--paper) 0%, transparent 60%);
+    opacity:0.5;
+  }
+
+  /* ---------- Nav ---------- */
+  nav{
+    position:fixed; top:0; left:0; right:0; z-index:100;
+    display:flex; justify-content:space-between; align-items:center;
+    padding:24px 40px;
+    font-family:var(--mono); font-size:12px; letter-spacing:0.08em;
+    text-transform:uppercase;
+    mix-blend-mode:difference;
+  }
+  nav .brand{font-family:var(--serif); font-size:16px; letter-spacing:0.02em; font-weight:500; text-transform:none;}
+  nav ul{display:flex; gap:28px; list-style:none;}
+  nav a{text-decoration:none; opacity:0.75; transition:opacity 0.2s;}
+  nav a:hover{opacity:1;}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    position:relative; height:100vh; min-height:640px;
+    display:flex; flex-direction:column; justify-content:flex-end;
+    overflow:hidden;
+  }
+  .milkyway{
+    position:absolute; inset:0;
+    background:
+      radial-gradient(ellipse 140% 60% at 50% -10%, rgba(91,140,134,0.25), transparent 55%),
+      linear-gradient(180deg, #0B1024 0%, #0B1024 55%, #17203d 78%, #2b2440 92%, #3d2c3a 100%);
+  }
+  .milkyway::before{
+    content:'';
+    position:absolute; left:50%; top:-20%; width:220px; height:140%;
+    background:linear-gradient(180deg, transparent, rgba(237,234,227,0.10) 20%, rgba(201,168,118,0.08) 50%, rgba(237,234,227,0.06) 80%, transparent);
+    transform:translateX(-50%) rotate(18deg);
+    filter:blur(6px);
+  }
+  .horizon-glow{
+    position:absolute; bottom:0; left:0; right:0; height:26%;
+    background:linear-gradient(180deg, transparent, rgba(232,168,124,0.22));
+  }
+  .ridge{
+    position:absolute; bottom:0; left:0; width:100%; height:34%;
+    fill:#080A18;
+  }
+  .ridge.back{ opacity:0.55; height:30%; }
+  .hero-copy{
+    position:relative; z-index:2;
+    padding:0 40px 64px;
+    max-width:900px;
+  }
+  .hero-eyebrow{
+    font-family:var(--mono); font-size:12px; letter-spacing:0.14em; text-transform:uppercase;
+    color:var(--gold); display:flex; align-items:center; gap:10px; margin-bottom:18px;
+  }
+  .hero-eyebrow::before{content:''; width:22px; height:1px; background:var(--gold); display:inline-block;}
+  .hero h1{
+    font-family:var(--serif); font-weight:500; font-style:italic;
+    font-size:clamp(44px, 8vw, 96px); line-height:1.02; letter-spacing:-0.01em;
+    color:var(--paper);
+  }
+  .hero p{
+    font-size:17px; line-height:1.6; max-width:520px; margin-top:22px; color:rgba(237,234,227,0.72);
+  }
+  .scroll-cue{
+    position:absolute; right:40px; bottom:40px; z-index:2;
+    font-family:var(--mono); font-size:11px; letter-spacing:0.1em;
+    writing-mode:vertical-rl; color:rgba(237,234,227,0.55);
+    display:flex; align-items:center; gap:10px;
+  }
+  .scroll-cue::after{content:''; width:1px; height:44px; background:rgba(237,234,227,0.4); animation:pulse 2.4s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:0.3;} 50%{opacity:1;}}
+
+  /* ---------- Section shell ---------- */
+  section{position:relative; z-index:1;}
+  .wrap{max-width:1180px; margin:0 auto; padding:0 40px;}
+  .section-head{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    padding:120px 0 48px; border-bottom:1px solid var(--line);
+    gap:24px; flex-wrap:wrap;
+  }
+  .section-head h2{
+    font-family:var(--serif); font-weight:400; font-size:clamp(28px,3.4vw,42px);
+  }
+  .section-head .note{
+    font-family:var(--mono); font-size:12px; color:rgba(237,234,227,0.5); max-width:340px; text-align:right; line-height:1.6;
+  }
+
+  /* ---------- Field log entries (gallery) ---------- */
+  .entry{
+    display:grid; grid-template-columns:1.3fr 1fr; gap:0;
+    border-bottom:1px solid var(--line);
+    padding:56px 0;
+  }
+  .entry:nth-child(even){grid-template-columns:1fr 1.3fr;}
+  .entry:nth-child(even) .frame{order:2;}
+  .entry:nth-child(even) .log{order:1;}
+  .frame{
+    position:relative; aspect-ratio:4/3; overflow:hidden;
+    border:1px solid var(--line);
+  }
+  .frame .plate{
+    position:absolute; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-size:11px; letter-spacing:0.06em;
+    color:rgba(237,234,227,0.35); text-align:center; padding:20px;
+  }
+  .frame .plate span{display:block; margin-top:8px; opacity:0.6;}
+  .log{
+    display:flex; flex-direction:column; justify-content:center;
+    padding:0 48px;
+  }
+  .entry:nth-child(odd) .log{padding-left:56px; padding-right:0;}
+  .entry:nth-child(even) .log{padding-right:56px; padding-left:0;}
+  .log .loc-name{
+    font-family:var(--serif); font-style:italic; font-size:clamp(26px,3vw,34px); margin-bottom:6px;
+  }
+  .log .coords{
+    font-family:var(--mono); font-size:12px; color:var(--dawn); letter-spacing:0.04em; margin-bottom:22px;
+  }
+  .log .desc{font-size:15px; line-height:1.7; color:rgba(237,234,227,0.75); max-width:440px; margin-bottom:24px;}
+  .exif{
+    display:grid; grid-template-columns:1fr 1fr; gap:10px 24px;
+    font-family:var(--mono); font-size:12px; border-top:1px solid var(--line); padding-top:18px; max-width:440px;
+  }
+  .exif div{display:flex; justify-content:space-between; gap:12px; color:rgba(237,234,227,0.55);}
+  .exif div b{color:var(--paper); font-weight:500;}
+
+  /* ---------- Process ---------- */
+  .process{padding:0 0 60px;}
+  .process-grid{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:1px;
+    background:var(--line); margin-top:2px;
+  }
+  .p-card{background:var(--night); padding:36px 32px;}
+  .p-card .idx{font-family:var(--mono); font-size:11px; color:var(--gold); letter-spacing:0.1em;}
+  .p-card h3{font-family:var(--serif); font-weight:500; font-size:22px; margin:14px 0 10px;}
+  .p-card p{font-size:14px; line-height:1.65; color:rgba(237,234,227,0.65);}
+
+  /* ---------- About ---------- */
+  .about{padding-bottom:120px;}
+  .about-grid{display:grid; grid-template-columns:1fr 1fr; gap:60px; padding-top:48px;}
+  .about p{font-size:16px; line-height:1.8; color:rgba(237,234,227,0.75); margin-bottom:18px;}
+  .about .kit{font-family:var(--mono); font-size:12px; line-height:2; color:rgba(237,234,227,0.6);}
+  .about .kit b{color:var(--gold); font-weight:500;}
+
+  /* ---------- Footer ---------- */
+  footer{
+    border-top:1px solid var(--line); padding:40px 0 50px;
+    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;
+  }
+  footer .brand{font-family:var(--serif); font-style:italic; font-size:18px;}
+  footer .links{display:flex; gap:22px; font-family:var(--mono); font-size:12px;}
+  footer a{text-decoration:none; opacity:0.6; transition:opacity .2s;}
+  footer a:hover{opacity:1;}
+
+  @media (max-width:860px){
+    nav{padding:18px 22px;}
+    nav ul{gap:16px;}
+    .hero-copy{padding:0 22px 48px;}
+    .wrap{padding:0 22px;}
+    .entry, .entry:nth-child(even){grid-template-columns:1fr; padding:36px 0;}
+    .entry .log, .entry:nth-child(even) .log{padding:28px 0 0 !important; order:2 !important;}
+    .entry .frame, .entry:nth-child(even) .frame{order:1 !important;}
+    .process-grid{grid-template-columns:1fr;}
+    .about-grid{grid-template-columns:1fr; gap:32px;}
+    .section-head{padding:80px 0 32px;}
+    .section-head .note{text-align:left;}
+  }
+</style>
+</head>
+<body>
+
+<div class="stars"></div>
+
+<nav>
+  <div class="brand">Hieu Hoang Astro</div>
+  <ul>
+    <li><a href="#log">Field Log</a></li>
+    <li><a href="#process">Process</a></li>
+    <li><a href="#about">About</a></li>
+  </ul>
+</nav>
+
+<header class="hero">
+  <div class="milkyway"></div>
+  <div class="horizon-glow"></div>
+  <svg class="ridge back" viewBox="0 0 1440 220" preserveAspectRatio="none"><path d="M0,140 C200,90 340,170 520,120 C700,70 860,160 1040,110 C1220,60 1340,130 1440,100 L1440,220 L0,220 Z"/></svg>
+  <svg class="ridge" viewBox="0 0 1440 220" preserveAspectRatio="none"><path d="M0,180 C160,130 280,190 460,150 C640,110 780,190 980,150 C1180,110 1300,170 1440,140 L1440,220 L0,220 Z"/></svg>
+  <div class="hero-copy">
+    <div class="hero-eyebrow">Milky Way / Night Landscape — Vietnam</div>
+    <h1>Ánh sáng cũ<br>từ trời đêm mới.</h1>
+    <p>Ghi lại dải Ngân Hà trên những địa hình Việt Nam — từ ruộng bậc thang Mù Cang Chải đến cao nguyên Đà Lạt. Mỗi bức ảnh là một phiên chụp thật: tọa độ, thời gian phơi sáng, số khung hình stack.</p>
+  </div>
+  <div class="scroll-cue">SCROLL — FIELD LOG</div>
+</header>
+
+<section id="log">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Field Log</h2>
+      <div class="note">Mỗi mục dưới đây là một phiên chụp — kèm dữ liệu thật để bạn thay ảnh của mình vào từng khung.</div>
+    </div>
+
+    <div class="entry">
+      <div class="frame"><div class="plate">Thay ảnh Mù Cang Chải<span>4:3 · độ phân giải gốc</span></div></div>
+      <div class="log">
+        <div class="loc-name">Mù Cang Chải</div>
+        <div class="coords">21.8500° N, 104.1000° E — Bortle 2</div>
+        <div class="desc">Dải Ngân Hà dựng đứng phía trên ruộng bậc thang mùa nước đổ, tiền cảnh là đường cong của các thửa ruộng phản chiếu ánh sao.</div>
+        <div class="exif">
+          <div>Exposure <b>25s × 42 frames</b></div>
+          <div>ISO <b>3200</b></div>
+          <div>Stack <b>Siril — sigma clip</b></div>
+          <div>Foreground <b>blend 2 exposures</b></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="entry">
+      <div class="frame"><div class="plate">Thay ảnh Long Cốc<span>4:3 · độ phân giải gốc</span></div></div>
+      <div class="log">
+        <div class="loc-name">Long Cốc</div>
+        <div class="coords">21.2333° N, 105.0333° E — Bortle 3</div>
+        <div class="desc">Sương sớm phủ trên đồi chè, tâm Ngân Hà mọc chếch về phía Đông Nam trước bình minh.</div>
+        <div class="exif">
+          <div>Exposure <b>20s × 36 frames</b></div>
+          <div>ISO <b>2500</b></div>
+          <div>Stack <b>Global star align</b></div>
+          <div>Post <b>StarNet + Lightroom</b></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="entry">
+      <div class="frame"><div class="plate">Thay ảnh Đà Lạt<span>4:3 · độ phân giải gốc</span></div></div>
+      <div class="log">
+        <div class="loc-name">Đà Lạt</div>
+        <div class="coords">11.9404° N, 108.4583° E — Bortle 4</div>
+        <div class="desc">Rừng thông cao nguyên làm khung tiền cảnh, độ cao giúp giảm nhiễu khí quyển đáng kể so với vùng đồng bằng.</div>
+        <div class="exif">
+          <div>Exposure <b>15s × 50 frames</b></div>
+          <div>ISO <b>2000</b></div>
+          <div>Filter <b>H-alpha pass</b></div>
+          <div>Stack <b>Siril — background ext.</b></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="entry">
+      <div class="frame"><div class="plate">Thay ảnh Ninh Thuận<span>4:3 · độ phân giải gốc</span></div></div>
+      <div class="log">
+        <div class="loc-name">Ninh Thuận</div>
+        <div class="coords">11.6739° N, 108.8629° E — Bortle 2</div>
+        <div class="desc">Vùng khô hạn nhất Việt Nam, bầu trời trong và ít mây quanh năm — điều kiện lý tưởng cho phơi sáng dài.</div>
+        <div class="exif">
+          <div>Exposure <b>30s × 45 frames</b></div>
+          <div>ISO <b>3200</b></div>
+          <div>Stack <b>Sigma clip</b></div>
+          <div>Post <b>Histogram stretch</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="process">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Quy trình xử lý</h2>
+      <div class="note">Từ raw file ngoài trời đến ảnh hoàn chỉnh — mọi bước đều qua Siril trước khi tinh chỉnh trong Lightroom.</div>
+    </div>
+  </div>
+  <div class="process-grid">
+    <div class="p-card">
+      <div class="idx">01 — Capture</div>
+      <h3>Multi-frame ngoài trời</h3>
+      <p>Chụp hàng chục khung hình liên tiếp bằng máy Sony, tách riêng phơi sáng cho bầu trời và tiền cảnh khi cần.</p>
+    </div>
+    <div class="p-card">
+      <div class="idx">02 — Stack</div>
+      <h3>Siril: align & sigma clip</h3>
+      <p>Global Star Alignment ghép các khung, Sigma Clipping loại nhiễu — tăng tỷ lệ tín hiệu/nhiễu rõ rệt so với ảnh đơn.</p>
+    </div>
+    <div class="p-card">
+      <div class="idx">03 — Refine</div>
+      <h3>StarNet & stretch</h3>
+      <p>Tách sao bằng StarNet để xử lý riêng dải Ngân Hà, rồi kéo histogram và trích nền trước khi hoàn thiện màu trong Lightroom.</p>
+    </div>
+  </div>
+</section>
+
+<section id="about">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Về dự án</h2>
+      <div class="note">&nbsp;</div>
+    </div>
+    <div class="about-grid">
+      <div>
+        <p>Hieu Hoang Astro là nhật ký hình ảnh về bầu trời đêm Việt Nam — ghi lại dải Ngân Hà trên những địa hình quen thuộc: ruộng bậc thang, đồi chè, cao nguyên, vùng bán khô hạn.</p>
+        <p>Mỗi buổi chụp đều được ghi log đầy đủ: tọa độ, chỉ số ô nhiễm ánh sáng Bortle, thông số phơi sáng — không chỉ để lưu trữ kỹ thuật mà còn để người xem hiểu được điều kiện thật đằng sau mỗi khung hình.</p>
+      </div>
+      <div class="kit">
+        <div><b>Camera</b> — Sony (thân + ống kính góc rộng)</div>
+        <div><b>Stacking</b> — Siril (macOS & Windows)</div>
+        <div><b>Star removal</b> — StarNet CLI qua Python script</div>
+        <div><b>Narrowband</b> — H-alpha filter</div>
+        <div><b>Finishing</b> — Adobe Lightroom</div>
+        <div><b>Locations</b> — Mù Cang Chải, Long Cốc, Đà Lạt, Mỹ Đức, Sán Nhù, Ninh Thuận</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap" style="width:100%; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+    <div class="brand">Hieu Hoang Astro</div>
+    <div class="links">
+      <a href="#log">Field Log</a>
+      <a href="#about">About</a>
+      <a href="#">Instagram</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
